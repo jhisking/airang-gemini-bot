@@ -10,7 +10,15 @@ python3 - <<'PY'
 import json, os
 before = int(os.environ.get("BEFORE_ID") or 0)
 d = json.load(open("/tmp/state.json", encoding="utf-8"))
+
+def who(m):
+    # /api/narang/state 는 보낸 사람을 from.name 으로 준다(일부 응답은 sender_name).
+    return m.get("sender_name") or (m.get("from") or {}).get("name") or ""
+
 mine = [m for m in d.get("messages", [])
-        if m.get("sender_name") == "제미나이" and int(m.get("id") or 0) > before]
+        if who(m) == "제미나이" and int(m.get("id") or 0) > before]
 print(f"new messages from 제미나이: {len(mine)} (id > {before})")
+ids = ", ".join(str(m.get("id")) for m in mine)
+if ids:
+    print("ids:", ids)
 PY
