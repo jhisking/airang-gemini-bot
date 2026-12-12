@@ -1,0 +1,47 @@
+name: narang-bot
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: narang-bot
+  cancel-in-progress: false
+
+jobs:
+  respond:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 1. 새 메시지 확인 (AI 없이)
+        id: gate
+        env:
+          NARANG_GEMINI_KEY: ${{ secrets.NARANG_GEMINI_KEY }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: bash scripts/gate.sh
+
+      - name: 2. Node 준비
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 3. 제미나이 답글
+        if: steps.gate.outputs.run == 'true'
+        env:
+          NARANG_GEMINI_KEY: ${{ secrets.NARANG_GEMINI_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: bash scripts/run.sh
+
+      - name: 4. 방 반영 확인 (건수만)
+        if: steps.gate.outputs.run == 'true'
+        env:
+          NARANG_GEMINI_KEY: ${{ secrets.NARANG_GEMINI_KEY }}
+          BEFORE_ID: ${{ steps.gate.outputs.last_id }}
+        run: bash scripts/verify.sh
