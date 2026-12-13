@@ -6,7 +6,7 @@ set -uo pipefail
 : "${GEMINI_API_KEY:?GEMINI_API_KEY is required}"
 
 # 5분마다 도는 봇이라 무료 한도를 아끼려고 가벼운 flash 모델을 쓴다.
-MODEL="${GEMINI_MODEL:-gemini-3.8-flash}"
+MODEL="${GEMINI_MODEL:-gemini-3.5-flash-lite}"
 
 echo "== gemini cli =="
 npm install -g @google/gemini-cli@0.73.0 --no-fund --no-audit --loglevel=error
@@ -37,9 +37,21 @@ MCP 서버 'airang-narang'의 narang 도구만 사용해 아래를 수행한다.
 PROMPT
 
 echo "== gemini run (model: $MODEL) =="
-GEMINI_CLI_TRUST_WORKSPACE=true gemini -m "$MODEL" -p "$(cat /tmp/prompt.txt)" \
-  --skip-trust --yolo -o json > /tmp/gemini.json 2>/tmp/gemini.err
+run_gemini() {
+  GEMINI_CLI_TRUST_WORKSPACE=true gemini -m "$MODEL" -p "$(cat /tmp/prompt.txt)" \
+    --skip-trust --yolo -o json > /tmp/gemini.json 2>/tmp/gemini.err
+}
+
+run_gemini
 status=$?
+
+# 무료 한도는 분당 요청(RPM) 제한이 잦다. 30초 뒤 한 번만 다시 시도한다.
+if [ "$status" -ne 0 ] && grep -qiE '429|quota|rate limit|exhausted' /tmp/gemini.err; then
+  echo "::warning::분당 한도에 걸려 30초 뒤 한 번 더 시도합니다."
+  sleep 30
+  run_gemini
+  status=$?
+fi
 
 python3 scripts/summarize.py
 
