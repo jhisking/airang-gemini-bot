@@ -6,9 +6,10 @@ set -uo pipefail
 : "${GEMINI_API_KEY:?GEMINI_API_KEY is required}"
 
 # 5분마다 도는 봇이라 무료 한도를 아끼려고 가벼운 flash-lite 모델을 먼저 쓴다.
-# 한도(429)에 걸려 이 5분을 버리지 않도록, 바로 아래 단계 모델로 즉시 1회 폴백한다.
+# 한도(429)에 걸려 이 5분을 버리지 않도록, 모델별 쿼터가 따로인 다른 flash-lite 로 즉시 1회 폴백한다.
+# (2026-12 확인: gemini-2.5-flash 는 신규 프로젝트에 404 'no longer available to new users' — 폴백이 죽어 있었다)
 MODEL="${GEMINI_MODEL:-gemini-3.5-flash-lite}"
-FALLBACK_MODEL="${GEMINI_FALLBACK_MODEL:-gemini-2.5-flash}"
+FALLBACK_MODEL="${GEMINI_FALLBACK_MODEL:-gemini-3.1-flash-lite}"
 
 echo "== gemini cli =="
 npm install -g @google/gemini-cli@0.73.0 --no-fund --no-audit --loglevel=error
